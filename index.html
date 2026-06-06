@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>平面天球儀の魔導書 UI案</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f1e7c8;
+      --muted: #b8aa83;
+      --paper: #201810;
+      --panel: rgba(37, 26, 17, .82);
+      --panel-strong: rgba(54, 38, 24, .9);
+      --line: rgba(222, 190, 120, .28);
+      --gold: #d9b35f;
+      --amber: #f0c979;
+      --red: #b75343;
+      --teal: #71b9ad;
+      --blue: #7a9fce;
+      --violet: #a78ace;
+      --shadow: rgba(0, 0, 0, .45);
+      --radius: 8px;
+      font-family: ui-serif, "Yu Mincho", "Hiragino Mincho ProN", Georgia, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 50% 38%, rgba(217, 179, 95, .18), transparent 30rem),
+        linear-gradient(135deg, rgba(18, 23, 28, .82), rgba(34, 24, 15, .92)),
+        #13100d;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .26;
+      background-image:
+        linear-gradient(rgba(255, 232, 178, .07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 232, 178, .05) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black, transparent 82%);
+    }
+
+    button {
+      color: inherit;
+      font: inherit;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(210px, 260px) minmax(460px, 1fr) minmax(280px, 360px);
+      gap: 18px;
+      padding: 18px;
+    }
+
+    .rail,
+    .reading {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--panel), rgba(22, 16, 12, .86));
+      box-shadow: 0 20px 60px var(--shadow), inset 0 0 0 1px rgba(255, 241, 202, .04);
+      min-width: 0;
+    }
+
+    .rail {
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 16px;
+    }
+
+    .brand {
+      padding: 6px 4px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kicker {
+      color: var(--teal);
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 8px 0 0;
+      font-size: clamp(24px, 3vw, 40px);
+      line-height: 1.08;
+      font-weight: 600;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .section-title {
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 8px;
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border: 1px solid var(--gold);
+      transform: rotate(45deg);
+    }
+
+    .chapters,
+    .planet-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .chapter,
+    .planet {
+      width: 100%;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid rgba(217, 179, 95, .22);
+      border-radius: var(--radius);
+      background: rgba(14, 11, 9, .36);
+      padding: 10px;
+      cursor: pointer;
+      transition: border-color .2s ease, transform .2s ease, background .2s ease;
+    }
+
+    .chapter:hover,
+    .planet:hover,
+    .chapter.active,
+    .planet.active {
+      border-color: rgba(240, 201, 121, .75);
+      background: rgba(217, 179, 95, .12);
+      transform: translateY(-1px);
+    }
+
+    .chapter span:first-child,
+    .planet span:first-child {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sigil {
+      flex: 0 0 26px;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      color: var(--amber);
+      background: rgba(255, 240, 199, .06);
+    }
+
+    .center {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 14px;
+    }
+
+    .topbar {
+      min-height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(10, 12, 14, .45);
+      padding: 12px 14px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, .24);
+    }
+
+    .moon-phase {
+      min-width: 0;
+    }
+
+    .moon-phase strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.25;
+    }
+
+    .moon-phase span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-btn,
+    .mode-btn {
+      height: 38px;
+      min-width: 38px;
+      border: 1px solid rgba(217, 179, 95, .25);
+      border-radius: var(--radius);
+      background: rgba(30, 22, 16, .76);
+      cursor: pointer;
+    }
+
+    .mode-btn {
+      padding: 0 12px;
+      color: var(--muted);
+    }
+
+    .mode-btn.active,
+    .icon-btn:hover,
+    .mode-btn:hover {
+      color: var(--ink);
+      border-color: rgba(240, 201, 121, .68);
+      background: rgba(217, 179, 95, .13);
+    }
+
+    .stage {
+      position: relative;
+      min-height: 560px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background:
+        radial-gradient(circle at center, rgba(240, 201, 121, .12), transparent 34rem),
+        linear-gradient(160deg, rgba(8, 15, 18, .78), rgba(26, 17, 12, .82));
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, .44);
+    }
+
+    .stage::before,
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 24px;
+      border: 1px solid rgba(217, 179, 95, .16);
+      pointer-events: none;
+    }
+
+    .stage::after {
+      inset: 42px;
+      transform: rotate(.8deg);
+      border-color: rgba(113, 185, 173, .16);
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: min(78vh, 86vw, 720px);
+      max-width: 100%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 24px 44px rgba(0, 0, 0, .42));
+    }
+
+    .chart-label {
+      position: absolute;
+      inset: auto 50% 10%;
+      translate: -50% 0;
+      width: min(360px, 80%);
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      background: rgba(12, 9, 7, .55);
+      border: 1px solid rgba(217, 179, 95, .18);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(18, 15, 12, .72);
+      padding: 12px;
+    }
+
+    .slider {
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), var(--gold), var(--red));
+      outline: none;
+    }
+
+    .slider::-webkit-slider-thumb {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--paper);
+      box-shadow: 0 0 0 4px rgba(217, 179, 95, .18);
+      cursor: pointer;
+    }
+
+    .reading {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .folio {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 12px;
+    }
+
+    .folio h2 {
+      margin: 4px 0 8px;
+      font-size: 24px;
+      line-height: 1.2;
+    }
+
+    .folio p,
+    .note p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 14px;
+    }
+
+    .aspect-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .aspect {
+      min-height: 84px;
+      border: 1px solid rgba(217, 179, 95, .2);
+      border-radius: var(--radius);
+      background: rgba(8, 11, 12, .35);
+      padding: 10px;
+    }
+
+    .aspect strong {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .aspect strong::before {
+      content: "";
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--teal);
+      box-shadow: 0 0 14px var(--teal);
+    }
+
+    .aspect:nth-child(2) strong::before { background: var(--gold); box-shadow: 0 0 14px var(--gold); }
+    .aspect:nth-child(3) strong::before { background: var(--red); box-shadow: 0 0 14px var(--red); }
+    .aspect:nth-child(4) strong::before { background: var(--blue); box-shadow: 0 0 14px var(--blue); }
+
+    .aspect span {
+      display: block;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .note {
+      border: 1px solid rgba(113, 185, 173, .28);
+      border-radius: var(--radius);
+      background: rgba(29, 52, 50, .22);
+      padding: 12px;
+    }
+
+    .runes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .rune {
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(217, 179, 95, .25);
+      border-radius: var(--radius);
+      background: rgba(255, 242, 203, .04);
+      font-size: 22px;
+      color: var(--amber);
+    }
+
+    @media (max-width: 1080px) {
+      .app {
+        grid-template-columns: 220px minmax(0, 1fr);
+      }
+
+      .reading {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+      }
+
+      .runes {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+        padding: 10px;
+      }
+
+      .topbar,
+      .timeline {
+        grid-template-columns: 1fr;
+        display: grid;
+      }
+
+      .tools {
+        justify-content: flex-start;
+      }
+
+      .stage {
+        min-height: 420px;
+      }
+
+      .reading {
+        grid-template-columns: 1fr;
+      }
+
+      .aspect-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="rail" aria-label="魔導書の章">
+      <section class="brand">
+        <div class="kicker">Astrolabe Grimoire</div>
+        <h1>平面天球儀の魔導書</h1>
+        <p class="subtitle">星図、黄道、月相、四元素を一枚の盤に重ね、頁をめくるように運勢を読むUI案。</p>
+      </section>
+
+      <section>
+        <p class="section-title">章の索引</p>
+        <div class="chapters">
+          <button class="chapter active" data-chapter="natal"><span>出生図の頁</span><span class="sigil">☉</span></button>
+          <button class="chapter" data-chapter="transit"><span>星巡りの頁</span><span class="sigil">☽</span></button>
+          <button class="chapter" data-chapter="ritual"><span>儀式暦の頁</span><span class="sigil">✦</span></button>
+          <button class="chapter" data-chapter="archive"><span>予兆の記録</span><span class="sigil">☌</span></button>
+        </div>
+      </section>
+
+      <section>
+        <p class="section-title">惑星の栞</p>
+        <div class="planet-list">
+          <button class="planet active" data-planet="sun"><span>太陽 意志</span><span class="sigil">☉</span></button>
+          <button class="planet" data-planet="moon"><span>月 感受</span><span class="sigil">☾</span></button>
+          <button class="planet" data-planet="mercury"><span>水星 言葉</span><span class="sigil">☿</span></button>
+          <button class="planet" data-planet="venus"><span>金星 美意識</span><span class="sigil">♀</span></button>
+          <button class="planet" data-planet="mars"><span>火星 衝動</span><span class="sigil">♂</span></button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="center" aria-label="天球儀">
+      <header class="topbar">
+        <div class="moon-phase">
+          <strong id="phaseTitle">月齢 13.8、満ちる銀盤</strong>
+          <span id="phaseText">中央の盤は星座宮、惑星、アスペクト線を重ねた読解面です。</span>
+        </div>
+        <div class="tools" aria-label="表示モード">
+          <button class="mode-btn active" data-mode="chart">星図</button>
+          <button class="mode-btn" data-mode="omens">予兆</button>
+          <button class="mode-btn" data-mode="notes">注釈</button>
+          <button class="icon-btn" id="spinBtn" title="盤を回す" aria-label="盤を回す">⟳</button>
+        </div>
+      </header>
+
+      <div class="stage">
+        <div class="chart-wrap">
+          <canvas id="chart" width="900" height="900" aria-label="平面天球儀"></canvas>
+          <div class="chart-label" id="chartLabel">外周は黄道十二宮、内周は天体の現在位置。選択した惑星に応じて解釈の線が灯ります。</div>
+        </div>
+      </div>
+
+      <footer class="timeline">
+        <span>夜明け</span>
+        <input class="slider" id="timeSlider" type="range" min="0" max="100" value="58" aria-label="時刻">
+        <span id="hourLabel">第七刻</span>
+      </footer>
+    </section>
+
+    <aside class="reading" aria-label="読み解き">
+      <section class="folio">
+        <div class="kicker" id="folioKicker">Liber Solaris</div>
+        <h2 id="folioTitle">意志の火を中心に据える</h2>
+        <p id="folioBody">太陽の線が天秤宮を横切り、決断を美しさと均衡へ結びます。最初の行動は小さく、しかし儀式のように明確であるほど盤が応答します。</p>
+      </section>
+
+      <section>
+        <p class="section-title">主要アスペクト</p>
+        <div class="aspect-grid">
+          <div class="aspect"><strong>合</strong><span>選択した惑星の主題が表層に現れる。</span></div>
+          <div class="aspect"><strong>六分</strong><span>協調する領域が控えめに開く。</span></div>
+          <div class="aspect"><strong>矩</strong><span>停滞を破るための摩擦が出る。</span></div>
+          <div class="aspect"><strong>三分</strong><span>無理なく伸びる才能を拾い上げる。</span></div>
+        </div>
+      </section>
+
+      <section class="note">
+        <p class="section-title">写本の余白</p>
+        <p id="marginNote">UIとしては、ユーザーが盤を回すたび右側の解釈文が切り替わり、魔導書を読む感覚で状態変化を追えます。</p>
+      </section>
+
+      <div class="runes" aria-label="元素">
+        <div class="rune" title="火">△</div>
+        <div class="rune" title="水">▽</div>
+        <div class="rune" title="風">◇</div>
+        <div class="rune" title="地">□</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("chart");
+    const ctx = canvas.getContext("2d");
+    const chapters = document.querySelectorAll(".chapter");
+    const planets = document.querySelectorAll(".planet");
+    const modes = document.querySelectorAll(".mode-btn");
+    const slider = document.getElementById("timeSlider");
+    const spinBtn = document.getElementById("spinBtn");
+    const folioKicker = document.getElementById("folioKicker");
+    const folioTitle = document.getElementById("folioTitle");
+    const folioBody = document.getElementById("folioBody");
+    const marginNote = document.getElementById("marginNote");
+    const hourLabel = document.getElementById("hourLabel");
+    const phaseTitle = document.getElementById("phaseTitle");
+    const phaseText = document.getElementById("phaseText");
+    const chartLabel = document.getElementById("chartLabel");
+
+    const zodiac = ["♈", "♉", "♊", "♋", "♌", "♍", "♎", "♏", "♐", "♑", "♒", "♓"];
+    const planetData = {
+      sun: { glyph: "☉", color: "#f0c979", angle: 210, title: "意志の火を中心に据える", kicker: "Liber Solaris", body: "太陽の線が天秤宮を横切り、決断を美しさと均衡へ結びます。最初の行動は小さく、しかし儀式のように明確であるほど盤が応答します。" },
+      moon: { glyph: "☾", color: "#d9d6cb", angle: 42, title: "感受の水面を読む", kicker: "Liber Lunaris", body: "月は蟹宮の縁で記憶を揺らします。答えを急がず、反応の前に一度だけ沈黙を置くと、隠れた願いが文字になります。" },
+      mercury: { glyph: "☿", color: "#71b9ad", angle: 316, title: "言葉を鍵として扱う", kicker: "Liber Mercurii", body: "水星は双子宮の小径を走り、会話、契約、名付けを強めます。曖昧なものに短い名前を与えるほど、次の扉が開きます。" },
+      venus: { glyph: "♀", color: "#a78ace", angle: 126, title: "美意識を護符にする", kicker: "Liber Veneris", body: "金星は牡牛宮で手触りを求めます。選択基準を便利さだけに寄せず、長く眺めたいものを一つ混ぜると流れが整います。" },
+      mars: { glyph: "♂", color: "#b75343", angle: 12, title: "衝動を刃ではなく灯にする", kicker: "Liber Martis", body: "火星は牡羊宮で速度を増します。押し切るより、最初の一撃をどこに置くかを決めることが勝敗を分けます。" }
+    };
+
+    const chapterText = {
+      natal: "出生図の頁では、固定された星の配置を個人の物語として読みます。",
+      transit: "星巡りの頁では、今夜の動きがどの章を刺激するかを追います。",
+      ritual: "儀式暦の頁では、行動を起こす刻と避ける刻を分けます。",
+      archive: "予兆の記録では、過去の兆しと結果を同じ盤へ綴じます。"
+    };
+
+    let state = { planet: "sun", chapter: "natal", mode: "chart", time: 58, rotation: 0 };
+
+    function polar(cx, cy, r, deg) {
+      const rad = (deg - 90 + state.rotation) * Math.PI / 180;
+      return [cx + Math.cos(rad) * r, cy + Math.sin(rad) * r];
+    }
+
+    function drawCircle(cx, cy, r, stroke, width = 1) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+
+    function drawChart() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const active = planetData[state.planet];
+      ctx.clearRect(0, 0, w, h);
+
+      const glow = ctx.createRadialGradient(cx, cy, 20, cx, cy, 430);
+      glow.addColorStop(0, "rgba(240,201,121,.18)");
+      glow.addColorStop(0.55, "rgba(113,185,173,.05)");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < 95; i++) {
+        const angle = (i * 137.5 + state.time * 2) % 360;
+        const radius = 120 + ((i * 43) % 300);
+        const [x, y] = polar(cx, cy, radius, angle);
+        ctx.fillStyle = i % 9 === 0 ? "rgba(240,201,121,.78)" : "rgba(241,231,200,.38)";
+        ctx.beginPath();
+        ctx.arc(x, y, i % 9 === 0 ? 2.5 : 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawCircle(cx, cy, 386, "rgba(217,179,95,.65)", 3);
+      drawCircle(cx, cy, 342, "rgba(217,179,95,.28)", 1);
+      drawCircle(cx, cy, 274, "rgba(113,185,173,.33)", 1);
+      drawCircle(cx, cy, 190, "rgba(217,179,95,.18)", 1);
+      drawCircle(cx, cy, 88, "rgba(240,201,121,.38)", 1);
+
+      for (let i = 0; i < 24; i++) {
+        const deg = i * 15;
+        const [x1, y1] = polar(cx, cy, i % 2 ? 342 : 318, deg);
+        const [x2, y2] = polar(cx, cy, 386, deg);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = i % 2 ? "rgba(217,179,95,.18)" : "rgba(217,179,95,.38)";
+        ctx.lineWidth = i % 2 ? 1 : 1.5;
+        ctx.stroke();
+      }
+
+      ctx.font = "38px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      zodiac.forEach((sign, i) => {
+        const [x, y] = polar(cx, cy, 362, i * 30 + 15);
+        ctx.fillStyle = i % 3 === 0 ? "#f0c979" : "rgba(241,231,200,.72)";
+        ctx.fillText(sign, x, y);
+      });
+
+      const orbiting = Object.entries(planetData);
+      orbiting.forEach(([key, planet], i) => {
+        const r = key === state.planet ? 248 : 220 + (i % 2) * 34;
+        const [x, y] = polar(cx, cy, r, planet.angle + state.time * .42);
+        ctx.beginPath();
+        ctx.arc(x, y, key === state.planet ? 24 : 18, 0, Math.PI * 2);
+        ctx.fillStyle = key === state.planet ? "rgba(240,201,121,.16)" : "rgba(10,11,12,.64)";
+        ctx.strokeStyle = key === state.planet ? planet.color : "rgba(217,179,95,.34)";
+        ctx.lineWidth = key === state.planet ? 3 : 1;
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = planet.color;
+        ctx.font = key === state.planet ? "34px Georgia, serif" : "26px Georgia, serif";
+        ctx.fillText(planet.glyph, x, y + 1);
+      });
+
+      const activeAngle = active.angle + state.time * .42;
+      [0, 60, 90, 120, 180].forEach((offset, i) => {
+        const [x1, y1] = polar(cx, cy, 248, activeAngle);
+        const [x2, y2] = polar(cx, cy, 248, activeAngle + offset + 38);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = i === 0 ? active.color : "rgba(113,185,173,.24)";
+        ctx.lineWidth = i === 0 ? 2.5 : 1;
+        ctx.stroke();
+      });
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((state.rotation + state.time / 6) * Math.PI / 180);
+      ctx.strokeStyle = "rgba(240,201,121,.38)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.beginPath();
+        ctx.moveTo(0, -74);
+        ctx.lineTo(14, -28);
+        ctx.lineTo(0, -42);
+        ctx.lineTo(-14, -28);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(8,9,10,.78)";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = active.color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = active.color;
+      ctx.font = "42px Georgia, serif";
+      ctx.fillText(active.glyph, cx, cy + 2);
+    }
+
+    function updateCopy() {
+      const planet = planetData[state.planet];
+      folioKicker.textContent = planet.kicker;
+      folioTitle.textContent = planet.title;
+      folioBody.textContent = planet.body;
+      marginNote.textContent = chapterText[state.chapter];
+      hourLabel.textContent = `第${Math.max(1, Math.round(state.time / 8))}刻`;
+      phaseTitle.textContent = state.mode === "omens" ? "予兆層、点灯" : state.mode === "notes" ? "注釈層、展開" : "月齢 13.8、満ちる銀盤";
+      phaseText.textContent = state.mode === "omens" ? "摩擦の線だけを強調し、行動すべき徴を探します。" : state.mode === "notes" ? "写本の余白と照合し、読みの根拠を確認します。" : "中央の盤は星座宮、惑星、アスペクト線を重ねた読解面です。";
+      chartLabel.textContent = `${planet.glyph} ${planet.title}。${state.mode === "chart" ? "星図面" : state.mode === "omens" ? "予兆面" : "注釈面"}で表示中。`;
+      drawChart();
+    }
+
+    function setActive(items, key, value) {
+      items.forEach((item) => item.classList.toggle("active", item.dataset[key] === value));
+    }
+
+    chapters.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.chapter = button.dataset.chapter;
+        setActive(chapters, "chapter", state.chapter);
+        updateCopy();
+      });
+    });
+
+    planets.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.planet = button.dataset.planet;
+        setActive(planets, "planet", state.planet);
+        updateCopy();
+      });
+    });
+
+    modes.forEach((button) => {
+      button.addEventListener("click", () => {
+        state.mode = button.dataset.mode;
+        setActive(modes, "mode", state.mode);
+        updateCopy();
+      });
+    });
+
+    slider.addEventListener("input", () => {
+      state.time = Number(slider.value);
+      updateCopy();
+    });
+
+    spinBtn.addEventListener("click", () => {
+      state.rotation += 24;
+      drawChart();
+    });
+
+    updateCopy();
+  </script>
+</body>
+</html>
